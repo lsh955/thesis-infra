@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # 1. MySQL
+  mysql:
+    image: mysql:8.0
+    container_name: thesis-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: thesis_db
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql                 # 데이터 보존용 (도커 볼륨)
+      - ./mysql/init:/docker-entrypoint-initdb.d  # 초기화 SQL 자동 실행
+      - ./mysql/conf.d:/etc/mysql/conf.d          # 커스텀 설정 파일 적용
+    networks:
+      - thesis-network
+
+  # 2. Redis
+  redis:
+    image: redis:alpine
+    container_name: thesis-redis
+    ports:
+      - "6379:6379"   # Redis 기본 포트 연결
+    networks:
+      - thesis-network
+
+  # 3. RabbitMQ
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: thesis-rabbitmq
+    ports:
+      - "5672:5672"     # 애플리케이션이 메시지를 보내고 받을 때 쓰는 포트
+      - "15672:15672"   # 웹 브라우저에서 관리자 페이지 접속할 때 쓰는 포트
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    networks:
+      - thesis-network
+
+networks:
+  thesis-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local
